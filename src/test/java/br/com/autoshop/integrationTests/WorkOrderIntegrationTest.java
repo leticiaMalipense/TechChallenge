@@ -1,8 +1,9 @@
 package br.com.autoshop.integrationTests;
 
+import br.com.autoshop.persistence.ServiceOffering.ServiceOfferingEntity;
+import br.com.autoshop.persistence.ServiceOffering.ServiceOfferingRepository;
 import br.com.autoshop.repository.*;
 import br.com.autoshop.repository.model.ClientEntity;
-import br.com.autoshop.repository.model.ServiceOfferingEntity;
 import br.com.autoshop.repository.model.VehicleEntity;
 import br.com.autoshop.repository.model.WorkOrderEntity;
 import br.com.autoshop.service.QuoteEmailService;

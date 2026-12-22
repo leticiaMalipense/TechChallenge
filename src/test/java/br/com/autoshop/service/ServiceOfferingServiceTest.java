@@ -2,8 +2,8 @@ package br.com.autoshop.service;
 
 import br.com.autoshop.controller.dto.ServiceOfferingDTO;
 import br.com.autoshop.exception.RequestInvalidException;
-import br.com.autoshop.repository.ServiceOfferingRepository;
-import br.com.autoshop.repository.model.ServiceOfferingEntity;
+import br.com.autoshop.persistence.ServiceOffering.ServiceOfferingEntity;
+import br.com.autoshop.persistence.ServiceOffering.ServiceOfferingRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
