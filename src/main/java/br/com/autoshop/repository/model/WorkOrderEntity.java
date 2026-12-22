@@ -1,5 +1,6 @@
 package br.com.autoshop.repository.model;
 
+import br.com.autoshop.persistence.ServiceOffering.ServiceOfferingEntity;
 import br.com.autoshop.util.WorkOrderStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;

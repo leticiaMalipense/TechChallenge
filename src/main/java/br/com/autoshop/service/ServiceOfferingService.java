@@ -1,21 +1,10 @@
 package br.com.autoshop.service;
 
-import br.com.autoshop.controller.dto.ServiceOfferingDTO;
-import br.com.autoshop.exception.RequestInvalidException;
-import br.com.autoshop.repository.ServiceOfferingRepository;
-import br.com.autoshop.repository.model.ServiceOfferingEntity;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.concurrent.atomic.AtomicBoolean;
-
 @Service
-public class ServiceOfferingService {
+public class ServiceOfferingService {}
+    /*
 
     public static final String BASE_COST_IS_INVALID = "BaseCost must be a positive number";
     public static final String ESTIMATED_DURATION_IS_INVALID = "EstimatedDurationMinutes must be a positive integer";
@@ -143,5 +132,4 @@ public class ServiceOfferingService {
                 .category(entity.getCategory())
                 .build();
     }
-
-}
+*/
