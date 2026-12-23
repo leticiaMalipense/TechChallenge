@@ -1,8 +1,11 @@
 package br.com.autoshop.controller;
 
-import br.com.autoshop.controller.dto.ServiceOfferingDTO;
+import br.com.autoshop.adapter.web.ServiceOfferingController;
+import br.com.autoshop.adapter.web.dto.ServiceOfferingRequest;
+import br.com.autoshop.adapter.web.dto.ServiceOfferingResponse;
+import br.com.autoshop.application.ServiceOfferingUseCases;
 import br.com.autoshop.exception.RequestInvalidException;
-import br.com.autoshop.service.ServiceOfferingService;
+import br.com.autoshop.domain.model.ServiceOffering;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,10 +19,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -28,7 +33,7 @@ import static org.mockito.Mockito.*;
 class ServiceOfferingControllerTest {
 
     @Mock
-    private ServiceOfferingService serviceOfferingService;
+    private ServiceOfferingUseCases serviceOfferingUseCases;
 
     @InjectMocks
     private ServiceOfferingController serviceOfferingController;
@@ -41,124 +46,95 @@ class ServiceOfferingControllerTest {
     @Test
     void postServiceOfferingReturnsCreatedAndLocationWhenNameIsNew() {
         setRequest("POST", "/service-offering");
-        when(serviceOfferingService.getByName("Troca de óleo")).thenReturn(null);
-        when(serviceOfferingService.save(any(ServiceOfferingDTO.class))).thenReturn(42L);
 
-        var response = serviceOfferingController.postServiceOffering(dto());
+        when(serviceOfferingUseCases.createServiceOffering(any(ServiceOfferingRequest.class))).thenReturn(response());
+
+        var response = serviceOfferingController.postServiceOffering(request());
 
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
-        assertEquals("http://localhost/service-offering/42", response.getHeaders().getLocation().toString());
-        verify(serviceOfferingService).save(any(ServiceOfferingDTO.class));
-    }
-
-    @Test
-    void postServiceOfferingReturnsConflictWhenNameAlreadyExists() {
-        when(serviceOfferingService.getByName("Troca de óleo")).thenReturn(dto());
-
-        var response = serviceOfferingController.postServiceOffering(dto());
-
-        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
-        verify(serviceOfferingService, never()).save(any());
+        assertNotNull(response.getHeaders().getLocation());
+        assertTrue(response.getHeaders().getLocation().toString().endsWith("/service-offering/1"));
+        assertEquals("Troca de óleo", Objects.requireNonNull(response.getBody()).name());
     }
 
     @Test
     void getServiceOfferingReturnsOkWhenFound() {
-        ServiceOfferingDTO expected = dto();
-        when(serviceOfferingService.getById(1L)).thenReturn(expected);
+        when(serviceOfferingUseCases.findServiceOfferingById(1L)).thenReturn(response());
 
         var response = serviceOfferingController.getServiceOffering(1L);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertSame(expected, response.getBody());
-    }
-
-    @Test
-    void getServiceOfferingReturnsNotFoundWhenMissing() {
-        when(serviceOfferingService.getById(1L)).thenReturn(null);
-
-        assertEquals(HttpStatus.NOT_FOUND, serviceOfferingController.getServiceOffering(1L).getStatusCode());
+        assertEquals(150.0, Objects.requireNonNull(response.getBody()).baseCost());
     }
 
     @Test
     void getAllReturnsPageAndUsesRequestedDescendingSort() {
-        Page<ServiceOfferingDTO> expected = new PageImpl<>(List.of(dto()));
-        when(serviceOfferingService.getAll(any(Pageable.class))).thenReturn(expected);
+        Page<ServiceOffering> expected = new PageImpl<>(List.of(response()));
+        when(serviceOfferingUseCases.getAll(any(Pageable.class))).thenReturn(expected);
 
         var response = serviceOfferingController.getAll(2, 5, "category");
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertSame(expected, response.getBody());
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
-        verify(serviceOfferingService).getAll(pageable.capture());
+        verify(serviceOfferingUseCases).getAll(pageable.capture());
         assertEquals(2, pageable.getValue().getPageNumber());
         assertEquals(5, pageable.getValue().getPageSize());
-        assertTrue(pageable.getValue().getSort().getOrderFor("category").isDescending());
+        assertTrue(Objects.requireNonNull(pageable.getValue().getSort().getOrderFor("category")).isDescending());
     }
 
     @Test
-    void putUpdatesFoundServiceOffering() {
-        when(serviceOfferingService.getById(1L)).thenReturn(dto());
+    void putReturnsOkWithUpdatedServiceOffering() {
+        when(serviceOfferingUseCases.updateServiceOffering(eq(1L), any(ServiceOfferingRequest.class))).thenReturn(response());
 
-        var response = serviceOfferingController.put(1L, dto());
+        var response = serviceOfferingController.put(1L, request());
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        verify(serviceOfferingService).put(eq(1L), any(ServiceOfferingDTO.class));
+        assertEquals("Troca de óleo", Objects.requireNonNull(response.getBody()).name());
+        verify(serviceOfferingUseCases).updateServiceOffering(eq(1L), any(ServiceOfferingRequest.class));
     }
 
     @Test
-    void putReturnsNoContentWhenServiceOfferingDoesNotExist() {
-        when(serviceOfferingService.getById(1L)).thenReturn(null);
-
-        assertEquals(HttpStatus.NO_CONTENT, serviceOfferingController.put(1L, dto()).getStatusCode());
-        verify(serviceOfferingService, never()).put(anyLong(), any());
-    }
-
-    @Test
-    void patchUpdatesFoundServiceOfferingAndPropagatesInvalidRequest() {
-        when(serviceOfferingService.getById(1L)).thenReturn(dto());
+    void patchDelegatesToUseCasesAndPropagatesInvalidRequest() {
         Map<String, Object> fields = Map.of("name", "Alinhamento");
 
-        var response = serviceOfferingController.patch(1L, fields);
+        serviceOfferingController.patch(1L, fields);
+        verify(serviceOfferingUseCases).patchServiceOffering(1L, fields);
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        verify(serviceOfferingService).patch(1L, fields);
-
-        doThrow(new RequestInvalidException("invalid field")).when(serviceOfferingService).patch(1L, fields);
+        doThrow(new RequestInvalidException("invalid field")).when(serviceOfferingUseCases).patchServiceOffering(1L, fields);
         assertThrows(RequestInvalidException.class, () -> serviceOfferingController.patch(1L, fields));
     }
 
     @Test
-    void patchReturnsNoContentWhenServiceOfferingDoesNotExist() {
-        when(serviceOfferingService.getById(1L)).thenReturn(null);
+    void deleteDelegatesToUseCases() {
+        serviceOfferingController.deleteServiceOffering(1L);
 
-        assertEquals(HttpStatus.NO_CONTENT, serviceOfferingController.patch(1L, Map.of("name", "Alinhamento")).getStatusCode());
-        verify(serviceOfferingService, never()).patch(anyLong(), any());
+        verify(serviceOfferingUseCases).deleteServiceOffering(1L);
     }
 
     @Test
-    void deleteRemovesExistingActiveServiceOffering() {
-        when(serviceOfferingService.isServiceOfferingExistById(1L)).thenReturn(true);
+    void notFoundFromUseCasesIsPropagated() {
+        when(serviceOfferingUseCases.findServiceOfferingById(99L)).thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND));
 
-        assertEquals(HttpStatus.OK, serviceOfferingController.deleteServiceOffering(1L).getStatusCode());
-        verify(serviceOfferingService).deleteById(1L);
+        assertThrows(ResponseStatusException.class, () -> serviceOfferingController.getServiceOffering(99L));
     }
 
-    @Test
-    void deleteReturnsNoContentWhenServiceOfferingDoesNotExistOrIsInactive() {
-        when(serviceOfferingService.isServiceOfferingExistById(1L)).thenReturn(false);
-
-        assertEquals(HttpStatus.NO_CONTENT, serviceOfferingController.deleteServiceOffering(1L).getStatusCode());
-        verify(serviceOfferingService, never()).deleteById(anyLong());
+    private static ServiceOfferingRequest request() {
+        return new ServiceOfferingRequest(
+                "Troca de óleo",
+                "Troca de óleo do motor",
+                150.0,
+                30,
+                "Manutenção");
     }
 
-    private static ServiceOfferingDTO dto() {
-        return ServiceOfferingDTO.builder()
-                .name("Troca de óleo")
-                .description("Troca de óleo do motor")
-                .baseCost(150.0)
-                .estimatedDurationMinutes(30)
-                .category("Manutenção")
-                .build();
+    private static ServiceOffering response() {
+        return new ServiceOffering(
+                1L,
+                "Troca de óleo",
+                "Troca de óleo do motor",
+                150.0,
+                30,
+                "Manutenção");
     }
 
     private static void setRequest(String method, String uri) {

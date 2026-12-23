@@ -1,4 +1,4 @@
-package br.com.autoshop.repository.model;
+package br.com.autoshop.persistence.ServiceOffering;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
