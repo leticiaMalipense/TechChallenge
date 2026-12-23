@@ -5,10 +5,15 @@ import br.com.autoshop.domain.model.ServiceOffering;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Map;
+import java.time.LocalDateTime;
+
 import java.util.Optional;
 
+@Component
 public class ServiceOfferingGatewayImpl implements ServiceOfferingGateway {
 
     @Autowired
@@ -38,9 +43,17 @@ public class ServiceOfferingGatewayImpl implements ServiceOfferingGateway {
     @Override
     public ServiceOffering update(Long id, ServiceOffering serviceOffering) {
 
-        ServiceOfferingEntity serviceOfferingEntity = builderServiceOfferingEntity(serviceOffering).id(id).build();
+        ServiceOfferingEntity entity = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
-        return toDomain(repository.save(serviceOfferingEntity));
+        entity.setName(serviceOffering.getName());
+        entity.setDescription(serviceOffering.getDescription());
+        entity.setBaseCost(serviceOffering.getBaseCost());
+        entity.setEstimatedDurationMinutes(serviceOffering.getEstimatedDurationMinutes());
+        entity.setCategory(serviceOffering.getCategory());
+        entity.setUpdateDate(LocalDateTime.now());
+
+        return toDomain(repository.save(entity));
 
     }
 
@@ -69,6 +82,7 @@ public class ServiceOfferingGatewayImpl implements ServiceOfferingGateway {
 
     public ServiceOffering toDomain(ServiceOfferingEntity serviceOfferingEntity) {
         return new ServiceOffering(
+                serviceOfferingEntity.getId(),
                 serviceOfferingEntity.getName(),
                 serviceOfferingEntity.getDescription(),
                 serviceOfferingEntity.getBaseCost(),

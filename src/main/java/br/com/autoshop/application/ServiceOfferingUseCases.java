@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
@@ -16,6 +17,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+@Service
 public class ServiceOfferingUseCases {
 
     public static final String BASE_COST_IS_INVALID = "BaseCost must be a positive number";
@@ -79,7 +81,9 @@ public class ServiceOfferingUseCases {
         Optional<ServiceOffering> serviceOfferingOptional = gateway.getById(id);
 
         AtomicBoolean isDifferent = new AtomicBoolean(false);
-        if (serviceOfferingOptional.isPresent()) {
+        if (serviceOfferingOptional.isEmpty())
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        {
             ServiceOffering serviceOffering = serviceOfferingOptional.get();
 
             fields.forEach((key, value) -> {
@@ -139,7 +143,11 @@ public class ServiceOfferingUseCases {
 
     }
 
-    public void deleteServiceOffering(Long id) { gateway.deleteById(id);}
+    public void deleteServiceOffering(Long id) {
+        if (!gateway.isServiceOfferingExistById(id))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        gateway.deleteById(id);
+    }
 
 
 

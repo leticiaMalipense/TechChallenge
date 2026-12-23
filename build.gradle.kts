@@ -103,8 +103,8 @@ tasks.jacocoTestCoverageVerification {
         rule {
             element = "CLASS"
             includes = listOf(
-                "br.com.autoshop.controller.ServiceOfferingController",
-                "br.com.autoshop.service.ServiceOfferingService",
+                "br.com.autoshop.adapter.web.ServiceOfferingController",
+                "br.com.autoshop.application.ServiceOfferingUseCases",
                 "br.com.autoshop.controller.PartController",
                 "br.com.autoshop.service.PartService"
             )
