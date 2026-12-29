@@ -1,6 +1,5 @@
-package br.com.autoshop.repository;
+package br.com.autoshop.persistence.ServiceOffering;
 
-import br.com.autoshop.repository.model.ServiceOfferingEntity;
 import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;

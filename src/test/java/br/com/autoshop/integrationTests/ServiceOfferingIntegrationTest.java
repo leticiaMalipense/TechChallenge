@@ -1,7 +1,7 @@
 package br.com.autoshop.integrationTests;
 
-import br.com.autoshop.repository.ServiceOfferingRepository;
-import br.com.autoshop.repository.model.ServiceOfferingEntity;
+import br.com.autoshop.persistence.ServiceOffering.ServiceOfferingEntity;
+import br.com.autoshop.persistence.ServiceOffering.ServiceOfferingRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -105,15 +105,33 @@ class ServiceOfferingIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void returnsNoContentForMissingOfferingUpdatesAndDelete() throws Exception {
+    void updatePreservesActiveAndCreationDate() throws Exception {
+        ServiceOfferingEntity saved = persistOffering(name);
+        saved.setActive(false);
+        saved = serviceOfferingRepository.save(saved);
+        var creationDate = serviceOfferingRepository.findById(saved.getId()).orElseThrow().getCreationDate();
+
+        mockMvc.perform(put("/service-offering/{id}", saved.getId()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(serviceJson(name, 180.0)))
+                .andExpect(status().isOk());
+
+        ServiceOfferingEntity changed = serviceOfferingRepository.findById(saved.getId()).orElseThrow();
+        assertEquals(180.0, changed.getBaseCost());
+        assertFalse(changed.getActive());
+        assertEquals(creationDate, changed.getCreationDate());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void returnsNotFoundForMissingOfferingUpdatesAndDelete() throws Exception {
         mockMvc.perform(put("/service-offering/999999999").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(serviceJson(name, 150.0)))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isNotFound());
         mockMvc.perform(patch("/service-offering/999999999").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("{ \"name\": \"Novo nome\" }"))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isNotFound());
         mockMvc.perform(delete("/service-offering/999999999").with(csrf()))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isNotFound());
         assertTrue(serviceOfferingRepository.findByName(name).isEmpty());
     }
 

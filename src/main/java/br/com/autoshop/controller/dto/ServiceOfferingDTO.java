@@ -13,23 +13,11 @@ import lombok.Setter;
 @Builder
 @AllArgsConstructor
 public class ServiceOfferingDTO {
-
-    @NotBlank(message = "Name cannot be empty")
-    private String name;
-
-    @NotBlank(message = "Description cannot be empty")
-    private String description;
-
-    @Positive
-    @NotNull(message = "The base cost cannot be empty")
-    private Double baseCost;
-
-    @Positive
-    @NotNull(message = "The base cost cannot be empty")
-    private Integer estimatedDurationMinutes;
-
-    @NotBlank(message = "Category cannot be empty")
-    private String category;
+String name;
+String description;
+Double baseCost;
+Integer estimatedDurationMinutes;
+String category;
 
     public ServiceOfferingDTO() {
 
