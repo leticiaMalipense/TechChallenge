@@ -8,4 +8,5 @@ ON CONFLICT (id) DO NOTHING;
 -- admin@admin
 -- Senha 123
 
-ALTER SEQUENCE users_id_seq RESTART START WITH 2;
+-- não reinicia a sequência: este script roda a cada inicialização de pod
+SELECT setval('users_id_seq', (SELECT MAX(id) FROM users));

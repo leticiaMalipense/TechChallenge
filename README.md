@@ -59,6 +59,43 @@ O Gradle é executado pelo wrapper incluído (`./gradlew`), sem instalação sep
 
 O Compose aguarda a verificação de saúde do banco antes de iniciar a aplicação. Acesse `http://localhost:8080/autoshop`.
 
+## Deploy no Kubernetes
+
+Os manifestos ficam em `k8s/` e são aplicados com Kustomize. Os comandos abaixo usam o minikube.
+
+1. Suba o cluster, habilite as métricas (necessárias para o HPA) e gere a imagem:
+
+   ```bash
+   minikube start --cpus=4 --memory=6g
+   minikube addons enable metrics-server
+   minikube image build -t autoshop:1.0.0 .
+   ```
+
+2. Crie o arquivo de segredos e troque os valores (`k8s/secret.yaml` não é versionado):
+
+   ```bash
+   cp k8s/secret.example.yaml k8s/secret.yaml
+   ```
+
+3. Aplique os manifestos e acesse a API em `http://localhost:8080/autoshop`:
+
+   ```bash
+   kubectl apply -k k8s
+   kubectl -n autoshop rollout status deploy/autoshop
+   kubectl -n autoshop port-forward svc/autoshop 8080:8080
+   ```
+
+4. Acompanhe o escalonamento (2 a 5 réplicas, CPU 70% e memória 80%):
+
+   ```bash
+   kubectl -n autoshop get hpa -w
+   ```
+
+Os e-mails ficam no Mailpit (`kubectl -n autoshop port-forward svc/mailpit 8025:8025`). Para remover tudo, inclusive
+os dados do banco: `kubectl delete -k k8s`.
+
+A senha do banco vale apenas na criação do volume. Para trocá-la depois, remova o volume ou altere a senha no PostgreSQL.
+
 ## Acesso à API e autenticação
 
 - Swagger
