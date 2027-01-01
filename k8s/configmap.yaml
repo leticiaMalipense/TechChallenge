@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: autoshop-config
+data:
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/autoshop
+  SPRING_JPA_SHOW_SQL: "false"
+  LOGGING_LEVEL_ORG_HIBERNATE_SQL: INFO
+  # o TRACE do application.properties grava valores de parâmetros no log
+  LOGGING_LEVEL_ORG_HIBERNATE_TYPE_DESCRIPTOR_SQL_BASICBINDER: INFO
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+  SMTP_AUTH: "false"
+  SMTP_STARTTLS: "false"
+  SMTP_FROM: no-reply@autoshop.local
+  APPROVAL_BASE_URL: http://localhost:8080/autoshop/work-order-approvals
+  APPROVAL_TOKEN_TTL_HOURS: "72"
+  JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60
